@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="สมุดลูกค้า">
+<meta name="theme-color" content="#ff4a1c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>สมุดลูกค้าร้านจูน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3eeec);--mute:light-dark(#666,#a99c97);--line:light-dark(#e4e4e4,#2c2421);--card:light-dark(#fff,#1b1412);--soft:light-dark(#f4f4f4,#221a17);--acc:#ff4a1c;--acc2:light-dark(#d93a10,#ff6a42)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num,h1{font-family:"Sofia Sans Condensed","IBM Plex Sans Thai",sans-serif}
+header{background:var(--acc);color:#fff;padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 22px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:760px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{margin:0;font-size:clamp(32px,8vw,44px);line-height:1.05;font-weight:800}
+#exp{background:#fff;color:#111;border:0;border-radius:10px;padding:0 14px;min-height:44px;font-weight:600;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.stats div{border-top:2px solid rgba(255,255,255,.55);padding-top:6px}
+.stats b{display:block;font:800 clamp(28px,7vw,40px)/1.05 "Sofia Sans Condensed","IBM Plex Sans Thai",sans-serif}
+.stats span{font-size:13px;opacity:.92}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.bar .wrap{display:flex;flex-direction:column;gap:8px}
+#q{width:100%;min-height:46px;border:2px solid var(--ink);border-radius:12px;padding:0 14px;font-size:17px;background:var(--card)}
+.chips{display:flex;gap:6px;overflow-x:auto}
+.chips button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--soft)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:12px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+#msg{padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px;margin-bottom:10px}
+#msg:empty{display:none}
+#list{display:flex;flex-direction:column;gap:10px}
+.rec{display:block;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.rec .r1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.plate{font-weight:700;font-size:18px}
+.price{font:800 22px/1 "Sofia Sans Condensed","IBM Plex Sans Thai",sans-serif;color:var(--acc2);flex:none}
+.rec .r2{color:var(--mute);font-size:14px}
+.grp{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+#add{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));background:var(--acc);color:#fff;border:0;border-radius:99px;min-height:58px;padding:0 24px;font-size:18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:6}
+dialog{border:0;padding:0;width:100%;max-width:560px;max-height:100dvh;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;margin:auto auto 0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+@media(min-width:620px){dialog{border-radius:18px;margin:auto}}
+form{padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+form h2{grid-column:1/-1;margin:0;font-size:22px}
+label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:3px}
+label.full{grid-column:1/-1}
+input,textarea,select{font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:46px;padding:8px 12px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.hint{grid-column:1/-1;font-size:13px;color:var(--acc2);margin-top:-4px}
+.hint:empty{display:none}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.acts button{min-height:48px;border-radius:12px;padding:0 18px;border:1px solid var(--line);background:var(--soft);font-weight:600}
+.acts .save{background:var(--acc);color:#fff;border-color:var(--acc);flex:1}
+.acts .del{color:#c0281b;margin-inline-end:auto}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:20;max-width:92vw}
+#toast[hidden]{display:none}
+#toast button{background:none;border:0;color:var(--acc);font-weight:700;min-height:36px}
+#cdlg form{grid-template-columns:1fr}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>สมุดลูกค้า</h1><button id="exp" type="button">สำรองข้อมูล</button></div>
+  <div class="stats">
+    <div><b id="sJobs" class="num">0</b><span>งานที่แสดง</span></div>
+    <div><b id="sCars" class="num">0</b><span>รถ (คัน)</span></div>
+    <div><b id="sSum" class="num">0</b><span>ยอดรวม (บาท)</span></div>
+  </div>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <input id="q" type="search" placeholder="ค้นหา ชื่อ / ทะเบียน / รุ่นรถ" aria-label="ค้นหา" autocomplete="off">
+  <div class="chips" id="chips">
+    <button type="button" data-f="all" aria-pressed="true">ทั้งหมด</button>
+    <button type="button" data-f="month" aria-pressed="false">เดือนนี้</button>
+    <button type="button" data-f="year" aria-pressed="false">ปีนี้</button>
+  </div>
+</div></div>
+
+<main><div class="wrap">
+  <div id="msg"></div>
+  <div id="list"></div>
+</div></main>
+
+<button id="add" type="button">+ เพิ่มงาน</button>
+
+<dialog id="dlg">
+  <form id="f" autocomplete="off">
+    <h2 id="ftitle">เพิ่มงานใหม่</h2>
+    <label>ทะเบียนรถ *<input id="plate" required list="plates" placeholder="เช่น กต 7930"></label>
+    <label>วันที่ *<input id="date" type="date" required></label>
+    <div class="hint" id="hint"></div>
+    <label class="full">ชื่อลูกค้า *<input id="name" required list="names"></label>
+    <label class="full">รุ่นรถ<input id="model" list="models" placeholder="เช่น วีโก้ 2.5 ปี 2010"></label>
+    <label class="full">ราคา (บาท)<input id="price" type="number" inputmode="decimal" min="0" step="any"></label>
+    <div class="acts">
+      <button type="button" class="del" id="del" hidden>ลบ</button>
+      <button type="button" id="cancel">ยกเลิก</button>
+      <button type="submit" class="save" id="save">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cfm">
+  <form method="dialog" style="grid-template-columns:1fr">
+    <h2 id="cfmH">ลบงานนี้?</h2>
+    <p id="cfmText" style="margin:0"></p>
+    <div class="acts"><button value="no" class="save" style="background:var(--soft);color:var(--ink);border-color:var(--line)">ไม่ลบ</button><button value="yes" class="del" style="margin:0">ลบ</button></div>
+  </form>
+</dialog>
+
+<dialog id="cdlg">
+  <form method="dialog">
+    <h2>สำรอง / กู้คืนข้อมูล</h2>
+    <p style="margin:0;font-size:14px;color:var(--mute)">ข้อมูลทั้งหมดอยู่ใน iPhone เครื่องนี้เท่านั้น ควรส่งออกไฟล์เก็บไว้ (เช่น ส่งเข้า LINE ตัวเอง หรือบันทึกลงแอปไฟล์ / iCloud) อย่างน้อยเดือนละครั้ง</p>
+    <p id="bkInfo" style="margin:0;font-size:14px"></p>
+    <div class="acts"><button type="button" id="bkOut" class="save">ส่งออกไฟล์ (เปิดใน Excel ได้)</button></div>
+    <label class="full" style="margin-top:6px">กู้คืนจากไฟล์ที่เคยส่งออก (.csv)<input id="bkIn" type="file" accept=".csv,text/csv,text/plain"></label>
+    <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px;display:grid;gap:8px">
+      <b>ลบข้อมูลเก่า</b>
+      <label class="full">ลบงานที่เก่ากว่าปี (พ.ศ.)<select id="oldYear"></select></label>
+      <div class="acts" style="margin:0"><button type="button" id="oldDel" class="del" style="margin:0">ลบข้อมูลเก่า</button></div>
+    </div>
+    <div class="acts"><button value="x">ปิด</button></div>
+  </form>
+</dialog>
+
+<datalist id="plates"></datalist><datalist id="names"></datalist><datalist id="models"></datalist>
+<div id="toast" hidden><span id="tmsg"></span><button id="tundo" type="button" hidden>เลิกทำ</button></div>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const thDate = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return d + ' ' + TH_M[m - 1] + ' ' + (y + 543); };
+const thMonth = s => { const [y, m] = s.split('-').map(Number); return ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'][m - 1] + ' ' + (y + 543); };
+const money = n => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+const normPlate = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+let db = null, recs = [], filter = 'all', editing = null, lastDeleted = null, toastT = 0;
+const FIELDS = ['plate', 'date', 'name', 'model', 'price'];
+
+function shown() {
+  const q = $('q').value.trim().toLowerCase(), qp = normPlate(q);
+  const t = today(), ym = t.slice(0, 7), y = t.slice(0, 4);
+  return recs.filter(r => {
+    if (filter === 'month' && !(r.date || '').startsWith(ym)) return false;
+    if (filter === 'year' && !(r.date || '').startsWith(y)) return false;
+    if (!q) return true;
+    const hay = [r.name, r.model, r.plate].join(' ').toLowerCase();
+    return hay.includes(q) || (qp && normPlate(r.plate).includes(qp));
+  }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0));
+}
+
+function render() {
+  const rows = shown();
+  $('sJobs').textContent = rows.length;
+  $('sCars').textContent = new Set(rows.map(r => normPlate(r.plate))).size;
+  $('sSum').textContent = money(rows.reduce((s, r) => s + (Number(r.price) || 0), 0));
+  if (!rows.length) {
+    $('list').innerHTML = '<div class="empty">' + (recs.length ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูล กด “+ เพิ่มงาน” เพื่อบันทึกลูกค้าคนแรก') + '</div>';
+    return;
+  }
+  let lastM = '', html = '';
+  for (const r of rows) {
+    const m = (r.date || '').slice(0, 7);
+    if (m && m !== lastM) { html += '<div class="grp">' + esc(thMonth(m)) + '</div>'; lastM = m; }
+    html += '<button type="button" class="rec" data-id="' + esc(r.id) + '">' +
+      '<div class="r1"><span class="plate">' + esc(r.plate) + ' · ' + esc(r.name) + '</span>' +
+      (r.price !== '' && r.price != null ? '<span class="price">฿' + esc(money(r.price)) + '</span>' : '') + '</div>' +
+      '<div class="r2">' + esc(thDate(r.date)) + (r.model ? ' · ' + esc(r.model) : '') + '</div></button>';
+  }
+  $('list').innerHTML = html;
+}
+
+function fillLists() {
+  const uniq = k => [...new Set(recs.map(r => r[k]).filter(Boolean))].sort();
+  $('plates').innerHTML = uniq('plate').map(v => '<option value="' + esc(v) + '">').join('');
+  $('names').innerHTML = uniq('name').map(v => '<option value="' + esc(v) + '">').join('');
+  $('models').innerHTML = uniq('model').map(v => '<option value="' + esc(v) + '">').join('');
+}
+
+function openForm(r) {
+  editing = r ? r.id : null;
+  $('ftitle').textContent = r ? 'แก้ไขงาน' : 'เพิ่มงานใหม่';
+  $('del').hidden = !r;
+  for (const k of FIELDS) $(k).value = r ? (r[k] ?? '') : '';
+  if (!r) $('date').value = today();
+  $('hint').textContent = '';
+  $('dlg').showModal();
+  if (!r) setTimeout(() => $('plate').focus(), 50);
+}
+
+function plateHint() {
+  if (editing) return;
+  const p = normPlate($('plate').value);
+  if (!p) { $('hint').textContent = ''; return; }
+  const past = recs.filter(r => normPlate(r.plate) === p).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!past.length) { $('hint').textContent = ''; return; }
+  const last = past[0];
+  for (const k of ['name', 'model']) if (!$(k).value && last[k]) $(k).value = last[k];
+  $('hint').textContent = 'รถคันนี้เคยมาแล้ว ' + past.length + ' ครั้ง ล่าสุด ' + thDate(last.date) + ' — เติมชื่อและรุ่นรถให้แล้ว';
+}
+
+function toast(text, undo) {
+  $('tmsg').textContent = text;
+  $('tundo').hidden = !undo;
+  $('toast').hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { $('toast').hidden = true; }, undo ? 7000 : 2500);
+}
+
+async function save(e) {
+  e.preventDefault();
+    const id = editing || newId();
+  const old = recs.find(r => r.id === id);
+  const { id: _i, ...keep } = old || {};
+  const o = { ...keep };
+  for (const k of FIELDS) o[k] = $(k).value.trim();
+  o.price = o.price === '' ? '' : Number(o.price);
+  o.created = old?.created || Date.now();
+  o.updated = Date.now();
+  $('save').disabled = true;
+  try {
+    await db.doc('jobs/' + id).set(o);
+    $('dlg').close();
+    toast(editing ? 'แก้ไขแล้ว' : 'บันทึกแล้ว');
+  } catch (err) {
+    toast('บันทึกไม่สำเร็จ: ' + (err?.message || err));
+  } finally { $('save').disabled = false; }
+}
+
+function ask(title, text) {
+  return new Promise(res => {
+    $('cfmH').textContent = title; $('cfmText').textContent = text;
+    $('cfm').returnValue = ''; $('cfm').showModal();
+    $('cfm').addEventListener('close', () => res($('cfm').returnValue === 'yes'), { once: true });
+  });
+}
+function fillYears() {
+  const ys = [...new Set(recs.map(r => +(r.date || '').slice(0, 4)).filter(Boolean))].sort((a, b) => a - b);
+  $('oldYear').innerHTML = ys.slice(1).map(y => '<option value="' + y + '">ก่อนปี ' + (y + 543) + '</option>').join('');
+  $('oldYear').disabled = $('oldDel').disabled = ys.length < 2;
+  if (ys.length < 2) $('oldYear').innerHTML = '<option>ยังไม่มีข้อมูลเก่าให้ลบ</option>';
+}
+async function delOld() {
+  const y = +$('oldYear').value; if (!y) return;
+  const ids = recs.filter(r => (r.date || '') < y + '-01-01').map(r => r.id);
+  if (!ids.length) { toast('ไม่มีงานก่อนปี ' + (y + 543)); return; }
+  const last = +localStorage.getItem(BK) || 0;
+  const warn = Date.now() - last > 864e5 ? ' แนะนำให้กด “ส่งออกไฟล์” เก็บไว้ก่อน เพราะลบแล้วกู้คืนไม่ได้ (นอกจากนำไฟล์สำรองมากู้คืน)' : ' ลบแล้วกู้คืนได้จากไฟล์สำรองเท่านั้น';
+  if (!await ask('ลบ ' + ids.length + ' งาน?', 'งานทั้งหมดที่ก่อนปี ' + (y + 543) + ' จะถูกลบออกจากเครื่อง.' + warn)) return;
+  for (const id of ids) delete store[id];
+  try { persist(); } catch (err) { toast('ลบไม่สำเร็จ'); return; }
+  emit(); fillYears(); toast('ลบแล้ว ' + ids.length + ' งาน');
+}
+
+async function del() {
+  const r = recs.find(x => x.id === editing);
+  if (!r) return;
+  ask('ลบงานนี้?', r.plate + ' · ' + r.name + ' · ' + thDate(r.date)).then(async ok => {
+    if (!ok) return;
+    try {
+      const { id, ...data } = r;
+      await db.doc('jobs/' + id).delete();
+      lastDeleted = { id, data };
+      $('dlg').close();
+      toast('ลบแล้ว', true);
+    } catch (err) { toast('ลบไม่สำเร็จ: ' + (err?.message || err)); }
+  });
+}
+
+const KEY = 'tuneshop.jobs.v1', BK = 'tuneshop.lastBackup';
+const store = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
+function emit() { recs = Object.entries(store).map(([id, v]) => ({ id, ...v })); fillLists(); render(); backupNote(); fillYears(); }
+function persist() { localStorage.setItem(KEY, JSON.stringify(store)); }
+db = { doc: p => { const id = p.split('/')[1]; return {
+  set: async v => { const old = store[id]; store[id] = v; try { persist(); } catch (err) { if (old) store[id] = old; else delete store[id]; throw new Error('พื้นที่เก็บข้อมูลเต็มหรือเขียนไม่ได้'); } emit(); },
+  delete: async () => { const old = store[id]; delete store[id]; try { persist(); } catch (err) { store[id] = old; throw err; } emit(); } }; } };
+
+const HEAD = ['วันที่', 'ทะเบียนรถ', 'ชื่อลูกค้า', 'รุ่นรถ', 'ราคา'];
+function csv() {
+  const q = v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = [...recs].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(r => [r.date, r.plate, r.name, r.model, r.price]);
+  return [HEAD, ...rows].map(a => a.map(q).join(',')).join('\r\n');
+}
+function parseCsv(t) {
+  t = t.replace(/^\uFEFF/, '');
+  const rows = []; let row = [], f = '', i = 0, inq = false;
+  for (; i < t.length; i++) {
+    const c = t[i];
+    if (inq) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else inq = false; } else f += c; }
+    else if (c === '"') inq = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+function normDate(s) {
+  s = String(s || '').trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) { let y = +m[3]; if (y > 2400) y -= 543; return y + '-' + pad(m[2]) + '-' + pad(m[1]); }
+  return s;
+}
+function backupNote() {
+  const last = +localStorage.getItem(BK) || 0;
+  $('bkInfo').textContent = 'มีข้อมูล ' + recs.length + ' งาน · สำรองล่าสุด: ' + (last ? new Date(last).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : 'ยังไม่เคย');
+  const days = last ? (Date.now() - last) / 864e5 : Infinity;
+  $('msg').textContent = recs.length >= 3 && days > 30 ? 'ยังไม่ได้สำรองข้อมูล' + (last ? 'มา ' + Math.floor(days) + ' วัน' : '') + ' — กด “สำรองข้อมูล” ด้านบน' : '';
+}
+async function exportCsv() {
+  if (!recs.length) { toast('ยังไม่มีข้อมูลให้ส่งออก'); return; }
+  const name = 'ลูกค้า-' + today() + '.csv';
+  const blob = new Blob(['\uFEFF' + csv()], { type: 'text/csv' });
+  const file = new File([blob], name, { type: 'text/csv' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: name });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    localStorage.setItem(BK, Date.now()); backupNote(); toast('ส่งออกแล้ว');
+  } catch (err) { if (err?.name !== 'AbortError') toast('ส่งออกไม่สำเร็จ: ' + (err?.message || err)); }
+}
+async function importCsv(fileIn) {
+  try {
+    const rows = parseCsv(await fileIn.text());
+    const head = rows.shift() || [];
+    const col = k => head.findIndex(h => h.trim() === k);
+    const ix = HEAD.map(col);
+    if (ix[1] < 0 || ix[2] < 0) { toast('ไฟล์ไม่ถูกต้อง ต้องเป็นไฟล์ที่ส่งออกจากแอปนี้'); return; }
+    const sig = r => [r.date, normPlate(r.plate), r.name, String(r.price ?? '')].join('|');
+    const have = new Set(recs.map(sig));
+    let added = 0, t = Date.now();
+    for (const a of rows) {
+      const g = i => (ix[i] >= 0 ? (a[ix[i]] ?? '') : '').trim();
+      const p = g(4).replace(/[,฿\s]/g, '');
+      const r = { date: normDate(g(0)), plate: g(1), name: g(2), model: g(3), price: p === '' || isNaN(+p) ? '' : +p, created: t, updated: t };
+      if (!r.plate && !r.name) continue;
+      if (have.has(sig(r))) continue;
+      have.add(sig(r)); store[newId()] = r; added++;
+    }
+    persist(); emit();
+    toast(added ? 'กู้คืนแล้ว ' + added + ' งาน' : 'ไม่มีงานใหม่ในไฟล์ (มีอยู่แล้วทั้งหมด)');
+  } catch (err) { toast('อ่านไฟล์ไม่สำเร็จ: ' + (err?.message || err)); }
+}
+
+$('add').addEventListener('click', () => openForm(null));
+$('cancel').addEventListener('click', () => $('dlg').close());
+$('del').addEventListener('click', del);
+$('f').addEventListener('submit', save);
+$('plate').addEventListener('change', plateHint);
+$('plate').addEventListener('blur', plateHint);
+$('q').addEventListener('input', render);
+$('exp').addEventListener('click', () => { backupNote(); fillYears(); $('cdlg').showModal(); });
+$('oldDel').addEventListener('click', delOld);
+$('bkOut').addEventListener('click', exportCsv);
+$('bkIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) importCsv(f); e.target.value = ''; });
+$('list').addEventListener('click', e => { const b = e.target.closest('.rec'); if (b) openForm(recs.find(r => r.id === b.dataset.id)); });
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  filter = b.dataset.f;
+  for (const x of $('chips').children) x.setAttribute('aria-pressed', x === b);
+  render();
+});
+$('tundo').addEventListener('click', async () => {
+  if (!lastDeleted) return;
+  try { await db.doc('jobs/' + lastDeleted.id).set(lastDeleted.data); toast('กู้คืนแล้ว'); lastDeleted = null; }
+  catch (err) { toast('กู้คืนไม่สำเร็จ'); }
+});
+try { localStorage.setItem('tuneshop.test', '1'); localStorage.removeItem('tuneshop.test'); emit(); }
+catch { $('msg').textContent = 'เครื่องนี้ไม่อนุญาตให้เก็บข้อมูล (อาจเปิดโหมดส่วนตัวใน Safari อยู่) ข้อมูลที่บันทึกจะไม่ถูกเก็บไว้'; render(); }
+navigator.storage?.persist?.().catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
