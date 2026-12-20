@@ -47,6 +47,15 @@ main{padding:12px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-
 .price{font:800 22px/1 "Sofia Sans Condensed","IBM Plex Sans Thai",sans-serif;color:var(--acc2);flex:none}
 .rec .r2{color:var(--mute);font-size:14px}
 .grp{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.grp.m{font-size:17px;font-weight:700;color:var(--ink);margin-top:14px;display:flex;justify-content:space-between;gap:8px;border-bottom:2px solid var(--acc);padding-bottom:4px}
+.grp.m span{font-weight:500;font-size:14px;color:var(--mute)}
+.row2{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+#models2:empty{display:none}
+#chips{flex-wrap:wrap;overflow:visible}
+.rec .note{margin-top:4px;font-size:14px;white-space:pre-wrap;border-inline-start:3px solid var(--line);padding-inline-start:8px}
+.picks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+.picks button{min-height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--soft);font-size:15px}
+.picks button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 #add{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));background:var(--acc);color:#fff;border:0;border-radius:99px;min-height:58px;padding:0 24px;font-size:18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:6}
 dialog{border:0;padding:0;width:100%;max-width:560px;max-height:100dvh;background:var(--bg);color:var(--ink);border-radius:18px 18px 0 0;margin:auto auto 0}
@@ -86,7 +95,11 @@ textarea{min-height:70px;resize:vertical}
     <button type="button" data-f="all" aria-pressed="true">ทั้งหมด</button>
     <button type="button" data-f="month" aria-pressed="false">เดือนนี้</button>
     <button type="button" data-f="year" aria-pressed="false">ปีนี้</button>
+    <span style="flex:none;align-self:center;color:var(--mute);font-size:14px;padding-inline-start:6px">จัดหัวข้อ:</span>
+    <button type="button" data-g="month" aria-pressed="true">ตามเดือน</button>
+    <button type="button" data-g="model" aria-pressed="false">ตามรุ่นรถ</button>
   </div>
+  <div class="chips" id="models2" aria-label="เลือกรุ่นรถ"></div>
 </div></div>
 
 <main><div class="wrap">
@@ -103,8 +116,10 @@ textarea{min-height:70px;resize:vertical}
     <label>วันที่ *<input id="date" type="date" required></label>
     <div class="hint" id="hint"></div>
     <label class="full">ชื่อลูกค้า *<input id="name" required list="names"></label>
-    <label class="full">รุ่นรถ<input id="model" list="models" placeholder="เช่น วีโก้ 2.5 ปี 2010"></label>
+    <label class="full">รุ่นรถ<input id="model" list="models" placeholder="พิมพ์ หรือแตะเลือกด้านล่าง"></label>
+    <div class="picks" id="picks" aria-label="เลือกรุ่นรถ"></div>
     <label class="full">ราคา (บาท)<input id="price" type="number" inputmode="decimal" min="0" step="any"></label>
+    <label class="full">หมายเหตุ / อื่นๆ<textarea id="note" placeholder="เช่น งานที่ทำ, เบอร์โทร, เลขไมล์, นัดครั้งหน้า"></textarea></label>
     <div class="acts">
       <button type="button" class="del" id="del" hidden>ลบ</button>
       <button type="button" id="cancel">ยกเลิก</button>
@@ -153,8 +168,13 @@ const money = n => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigit
 const normPlate = s => String(s || '').replace(/\s+/g, '').toLowerCase();
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
+let group = (() => { try { return localStorage.getItem('tuneshop.group') || 'month'; } catch { return 'month'; } })(), modelF = '';
+const mkey = s => String(s || '').trim().toLowerCase();
 let db = null, recs = [], filter = 'all', editing = null, lastDeleted = null, toastT = 0;
-const FIELDS = ['plate', 'date', 'name', 'model', 'price'];
+const FIELDS = ['plate', 'date', 'name', 'model', 'price', 'note'];
+
+const byDate = (a, b) => (b.date || '').slice(0, 7).localeCompare((a.date || '').slice(0, 7)) || (a.date || '').localeCompare(b.date || '') || (a.created || 0) - (b.created || 0);
+const asc = (a, b) => (a.date || '').localeCompare(b.date || '') || (a.created || 0) - (b.created || 0);
 
 function shown() {
   const q = $('q').value.trim().toLowerCase(), qp = normPlate(q);
@@ -162,10 +182,11 @@ function shown() {
   return recs.filter(r => {
     if (filter === 'month' && !(r.date || '').startsWith(ym)) return false;
     if (filter === 'year' && !(r.date || '').startsWith(y)) return false;
+    if (modelF && mkey(r.model) !== modelF) return false;
     if (!q) return true;
-    const hay = [r.name, r.model, r.plate].join(' ').toLowerCase();
+    const hay = [r.name, r.model, r.plate, r.note].join(' ').toLowerCase();
     return hay.includes(q) || (qp && normPlate(r.plate).includes(qp));
-  }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0));
+  }).sort(byDate);
 }
 
 function render() {
@@ -177,19 +198,47 @@ function render() {
     $('list').innerHTML = '<div class="empty">' + (recs.length ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูล กด “+ เพิ่มงาน” เพื่อบันทึกลูกค้าคนแรก') + '</div>';
     return;
   }
-  let lastM = '', html = '';
+  let lastM = null, html = '';
+  if (group === 'model') rows.sort((a, b) => (mkey(a.model) ? 0 : 1) - (mkey(b.model) ? 0 : 1) || mkey(a.model).localeCompare(mkey(b.model), 'th') || asc(a, b));
+  const cnt = {};
+  if (group === 'model') for (const r of rows) { const k = mkey(r.model); cnt[k] = cnt[k] || { n: 0, s: 0 }; cnt[k].n++; cnt[k].s += Number(r.price) || 0; }
   for (const r of rows) {
-    const m = (r.date || '').slice(0, 7);
-    if (m && m !== lastM) { html += '<div class="grp">' + esc(thMonth(m)) + '</div>'; lastM = m; }
+    if (group === 'model') {
+      const k = mkey(r.model);
+      if (k !== lastM) { html += '<div class="grp m">' + esc(r.model ? r.model.trim() : 'ไม่ระบุรุ่น') + '<span>' + cnt[k].n + ' งาน · ฿' + esc(money(cnt[k].s)) + '</span></div>'; lastM = k; }
+    } else {
+      const m = (r.date || '').slice(0, 7);
+      if (m && m !== lastM) { html += '<div class="grp">' + esc(thMonth(m)) + '</div>'; lastM = m; }
+    }
     html += '<button type="button" class="rec" data-id="' + esc(r.id) + '">' +
       '<div class="r1"><span class="plate">' + esc(r.plate) + ' · ' + esc(r.name) + '</span>' +
       (r.price !== '' && r.price != null ? '<span class="price">฿' + esc(money(r.price)) + '</span>' : '') + '</div>' +
-      '<div class="r2">' + esc(thDate(r.date)) + (r.model ? ' · ' + esc(r.model) : '') + '</div></button>';
+      '<div class="r2">' + esc(thDate(r.date)) + (r.model ? ' · ' + esc(r.model) : '') + '</div>' +
+      (r.note ? '<div class="note">' + esc(r.note) + '</div>' : '') + '</button>';
   }
   $('list').innerHTML = html;
 }
 
+function fillModels() {
+  const seen = new Map();
+  for (const r of recs) { const k = mkey(r.model); if (k && !seen.has(k)) seen.set(k, r.model.trim()); }
+  if (modelF && !seen.has(modelF)) modelF = '';
+  const list = [...seen].sort((a, b) => a[0].localeCompare(b[0], 'th'));
+  $('models2').innerHTML = list.length ? '<button type="button" data-m="" aria-pressed="' + !modelF + '">ทุกรุ่น</button>' + list.map(([k, v]) => '<button type="button" data-m="' + esc(k) + '" aria-pressed="' + (k === modelF) + '">' + esc(v) + '</button>').join('') : '';
+}
+
+const PRESET = ['วีโก้', 'รีโว่', 'ฟอร์จูนเนอร์', 'คอมมิวเตอร์', 'ดีแมกซ์', 'มิว-เอ็กซ์', 'ไทรทัน', 'ปาเจโร่ สปอร์ต', 'นาวาร่า', 'เรนเจอร์', 'เอเวอเรสต์', 'BT-50'];
+function fillPicks() {
+  const n = new Map();
+  for (const r of recs) { const k = mkey(r.model); if (k) n.set(k, { v: r.model.trim(), c: (n.get(k)?.c || 0) + 1 }); }
+  const used = [...n.values()].sort((a, b) => b.c - a.c).map(x => x.v);
+  const all = [...used, ...PRESET.filter(p => !n.has(mkey(p)))].slice(0, 18);
+  const cur = mkey($('model').value);
+  $('picks').innerHTML = all.map(v => '<button type="button" class="' + (mkey(v) === cur ? 'on' : '') + '">' + esc(v) + '</button>').join('');
+}
+
 function fillLists() {
+  fillModels();
   const uniq = k => [...new Set(recs.map(r => r[k]).filter(Boolean))].sort();
   $('plates').innerHTML = uniq('plate').map(v => '<option value="' + esc(v) + '">').join('');
   $('names').innerHTML = uniq('name').map(v => '<option value="' + esc(v) + '">').join('');
@@ -203,6 +252,7 @@ function openForm(r) {
   for (const k of FIELDS) $(k).value = r ? (r[k] ?? '') : '';
   if (!r) $('date').value = today();
   $('hint').textContent = '';
+  fillPicks();
   $('dlg').showModal();
   if (!r) setTimeout(() => $('plate').focus(), 50);
 }
@@ -215,6 +265,7 @@ function plateHint() {
   if (!past.length) { $('hint').textContent = ''; return; }
   const last = past[0];
   for (const k of ['name', 'model']) if (!$(k).value && last[k]) $(k).value = last[k];
+  fillPicks();
   $('hint').textContent = 'รถคันนี้เคยมาแล้ว ' + past.length + ' ครั้ง ล่าสุด ' + thDate(last.date) + ' — เติมชื่อและรุ่นรถให้แล้ว';
 }
 
@@ -294,10 +345,10 @@ db = { doc: p => { const id = p.split('/')[1]; return {
   set: async v => { const old = store[id]; store[id] = v; try { persist(); } catch (err) { if (old) store[id] = old; else delete store[id]; throw new Error('พื้นที่เก็บข้อมูลเต็มหรือเขียนไม่ได้'); } emit(); },
   delete: async () => { const old = store[id]; delete store[id]; try { persist(); } catch (err) { store[id] = old; throw err; } emit(); } }; } };
 
-const HEAD = ['วันที่', 'ทะเบียนรถ', 'ชื่อลูกค้า', 'รุ่นรถ', 'ราคา'];
+const HEAD = ['วันที่', 'ทะเบียนรถ', 'ชื่อลูกค้า', 'รุ่นรถ', 'ราคา', 'หมายเหตุ'];
 function csv() {
   const q = v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const rows = [...recs].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(r => [r.date, r.plate, r.name, r.model, r.price]);
+  const rows = [...recs].sort(asc).map(r => [r.date, r.plate, r.name, r.model, r.price, r.note]);
   return [HEAD, ...rows].map(a => a.map(q).join(',')).join('\r\n');
 }
 function parseCsv(t) {
@@ -352,7 +403,7 @@ async function importCsv(fileIn) {
     for (const a of rows) {
       const g = i => (ix[i] >= 0 ? (a[ix[i]] ?? '') : '').trim();
       const p = g(4).replace(/[,฿\s]/g, '');
-      const r = { date: normDate(g(0)), plate: g(1), name: g(2), model: g(3), price: p === '' || isNaN(+p) ? '' : +p, created: t, updated: t };
+      const r = { date: normDate(g(0)), plate: g(1), name: g(2), model: g(3), price: p === '' || isNaN(+p) ? '' : +p, note: g(5), created: t, updated: t };
       if (!r.plate && !r.name) continue;
       if (have.has(sig(r))) continue;
       have.add(sig(r)); store[newId()] = r; added++;
@@ -369,6 +420,8 @@ $('f').addEventListener('submit', save);
 $('plate').addEventListener('change', plateHint);
 $('plate').addEventListener('blur', plateHint);
 $('q').addEventListener('input', render);
+$('picks').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('model').value = b.textContent; fillPicks(); });
+$('model').addEventListener('input', fillPicks);
 $('exp').addEventListener('click', () => { backupNote(); fillYears(); $('cdlg').showModal(); });
 $('oldDel').addEventListener('click', delOld);
 $('bkOut').addEventListener('click', exportCsv);
@@ -376,10 +429,18 @@ $('bkIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) 
 $('list').addEventListener('click', e => { const b = e.target.closest('.rec'); if (b) openForm(recs.find(r => r.id === b.dataset.id)); });
 $('chips').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  filter = b.dataset.f;
-  for (const x of $('chips').children) x.setAttribute('aria-pressed', x === b);
+  if (b.dataset.g) { group = b.dataset.g; try { localStorage.setItem('tuneshop.group', group); } catch {} }
+  else filter = b.dataset.f;
+  for (const x of $('chips').querySelectorAll('button')) x.setAttribute('aria-pressed', x.dataset.g ? x.dataset.g === group : x.dataset.f === filter);
   render();
 });
+$('models2').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  modelF = b.dataset.m;
+  for (const x of $('models2').children) x.setAttribute('aria-pressed', x === b);
+  render();
+});
+for (const x of $('chips').querySelectorAll('button[data-g]')) x.setAttribute('aria-pressed', x.dataset.g === group);
 $('tundo').addEventListener('click', async () => {
   if (!lastDeleted) return;
   try { await db.doc('jobs/' + lastDeleted.id).set(lastDeleted.data); toast('กู้คืนแล้ว'); lastDeleted = null; }
